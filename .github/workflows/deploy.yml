@@ -1,0 +1,46 @@
+name: CI-CD
+on:
+  push:
+    branches: [main]
+env:
+  AWS_REGION: us-east-1
+  CLUSTER: event-portal-cluster
+  SERVICE: event-portal-service
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+        working-directory: api
+      - run: npm test
+        working-directory: api
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::129314031156:role/github-actions-deployer
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push images
+        run: |
+          for svc in api frontend; do
+            IMAGE=${{ steps.ecr.outputs.registry }}/event-portal-$svc
+            docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest ./$svc
+            docker push $IMAGE:${{ github.sha }}
+            docker push $IMAGE:latest
+          done
+      - name: Deploy to ECS
+        run: |
+          aws ecs update-service --cluster $CLUSTER --service $SERVICE --force-new-deployment
+          aws ecs wait services-stable --cluster $CLUSTER --services $SERVICE

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <title>Campus Events</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; }
+    input, select, button { display: block; width: 100%; margin: 8px 0; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1 id='banner'>Campus Event Registration</h1>
+  <select id='event'></select>
+  <input id='name' placeholder='Name'>
+  <input id='email' placeholder='Email'>
+  <button onclick='register()'>Register</button>
+  <p id='msg'></p>
+  <script>
+    const API = '/api';
+    fetch(API + '/events').then(r => r.json()).then(list => {
+      document.getElementById('event').innerHTML =
+        list.map(e => '<option value=' + e.id + '>' + e.name + ' (' + e.date + ')</option>').join('');
+    });
+    function register() {
+      fetch(API + '/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          email: document.getElementById('email').value,
+          eventId: document.getElementById('event').value
+        })
+      })
+        .then(r => r.json())
+        .then(d => { document.getElementById('msg').innerText = d.message || d.error; });
+    }
+  </script>
+</body>
+</html>

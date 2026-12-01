@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ./api
+    ports:
+      - '3000:3000'
+  frontend:
+    build: ./frontend
+    ports:
+      - '8080:80'
+    environment:
+      - API_HOST=api
+    depends_on:
+      - api
